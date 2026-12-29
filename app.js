@@ -8,6 +8,16 @@ const PORT = 3000;
 // Location of students.json
 const filePath = path.join(__dirname, "students.json");
 
+// Escape HTML special characters to prevent XSS when rendering user input
+function escapeHtml(value) {
+    return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
 // Create server
 const server = http.createServer((req, res) => {
 
@@ -453,21 +463,21 @@ const server = http.createServer((req, res) => {
                         <tr>
 
                             <td class="name">
-                                ${student.name}
+                                ${escapeHtml(student.name)}
                             </td>
 
                             <td>
-                                ${student.roll}
+                                ${escapeHtml(student.roll)}
                             </td>
 
                             <td>
                                 <span class="course">
-                                    ${student.course}
+                                    ${escapeHtml(student.course)}
                                 </span>
                             </td>
 
                             <td class="email">
-                                ${student.email}
+                                ${escapeHtml(student.email)}
                             </td>
 
                         </tr>
