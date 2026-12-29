@@ -1,7 +1,12 @@
 const express = require("express");
+const {
+    getNextStudentId,
+    parsePositiveId,
+    validateStudentPayload,
+} = require("./helpers");
 
 const app = express();
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 
 // Middleware to read JSON data
 app.use(express.json());
@@ -27,15 +32,16 @@ app.get("/", (req, res) => {
     res.send("Student REST API is running");
 });
 
-
 // 1. POST - Add a new student
 app.post("/students", (req, res) => {
+    const check = validateStudentPayload(req.body);
+    if (!check.valid) {
+        return res.status(400).json({ message: check.error });
+    }
 
     const newStudent = {
-        id: students.length + 1,
-        name: req.body.name,
-        age: req.body.age,
-        course: req.body.course
+        id: getNextStudentId(students),
+        ...check.value,
     };
 
     students.push(newStudent);
@@ -46,22 +52,39 @@ app.post("/students", (req, res) => {
     });
 });
 
-
 // 2. GET - Retrieve all students
 app.get("/students", (req, res) => {
-
     res.json(students);
-
 });
 
+// 3. GET - Retrieve a single student by ID
+app.get("/students/:id", (req, res) => {
+    const id = parsePositiveId(req.params.id);
+    if (id === null) {
+        return res.status(400).json({ message: "Invalid student ID" });
+    }
 
-// 3. PUT - Update a student by ID
+    const student = students.find((s) => s.id === id);
+    if (!student) {
+        return res.status(404).json({ message: "Student not found" });
+    }
+
+    res.json(student);
+});
+
+// 4. PUT - Update a student by ID
 app.put("/students/:id", (req, res) => {
+    const id = parsePositiveId(req.params.id);
+    if (id === null) {
+        return res.status(400).json({ message: "Invalid student ID" });
+    }
 
-    const id = parseInt(req.params.id);
+    const check = validateStudentPayload(req.body);
+    if (!check.valid) {
+        return res.status(400).json({ message: check.error });
+    }
 
-    const index = students.findIndex(student => student.id === id);
-
+    const index = students.findIndex((student) => student.id === id);
     if (index === -1) {
         return res.status(404).json({
             message: "Student not found"
@@ -69,27 +92,24 @@ app.put("/students/:id", (req, res) => {
     }
 
     students[index] = {
-        id: id,
-        name: req.body.name,
-        age: req.body.age,
-        course: req.body.course
+        id,
+        ...check.value,
     };
 
     res.json({
         message: "Student updated successfully",
         student: students[index]
     });
-
 });
 
-
-// 4. DELETE - Delete a student by ID
+// 5. DELETE - Delete a student by ID
 app.delete("/students/:id", (req, res) => {
+    const id = parsePositiveId(req.params.id);
+    if (id === null) {
+        return res.status(400).json({ message: "Invalid student ID" });
+    }
 
-    const id = parseInt(req.params.id);
-
-    const index = students.findIndex(student => student.id === id);
-
+    const index = students.findIndex((student) => student.id === id);
     if (index === -1) {
         return res.status(404).json({
             message: "Student not found"
@@ -102,11 +122,13 @@ app.delete("/students/:id", (req, res) => {
         message: "Student deleted successfully",
         student: deletedStudent
     });
-
 });
 
+// Start server only when executed directly
+if (require.main === module) {
+    app.listen(PORT, () => {
+        console.log(`Server running at http://localhost:${PORT}`);
+    });
+}
 
-// Start server
-app.listen(PORT, () => {
-    console.log(`Server running at http://localhost:${PORT}`);
-});
+module.exports = app;
